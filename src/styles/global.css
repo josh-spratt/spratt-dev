@@ -851,6 +851,56 @@ time + .tags {
   text-align: center;
 }
 
+/* Tokenizer figure: one row of chips per tokenization, tinted in a repeating
+   cycle so neighbouring tokens stay distinct. <i>·</i> stands for a space. */
+.post .tokens {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem;
+  background: var(--card);
+  border: var(--border);
+  border-radius: 10px;
+  box-shadow: 4px 4px 0 var(--line);
+}
+
+.post .token-label {
+  margin: 0 0 0.4em;
+  font: 800 0.9rem / 1.3 var(--font-body);
+}
+
+.post .token-label span {
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.post .token-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin: 0;
+  font: 0.85rem / 1.5 var(--font-mono);
+}
+
+.post .token-list > span {
+  padding: 0 0.2em;
+  border-radius: 3px;
+  white-space: pre;
+  background: #fbe0dc;
+}
+
+.post .token-list > span:nth-child(4n + 2) { background: #fcefc2; }
+.post .token-list > span:nth-child(4n + 3) { background: #dfe5fb; }
+.post .token-list > span:nth-child(4n + 4) { background: #dcefdc; }
+
+.post .tokens i {
+  font-style: normal;
+  color: var(--ink-soft);
+}
+
+.post .tokens figcaption {
+  margin: 0;
+}
+
 .post blockquote {
   margin: 1.5em 0;
   padding: 0.75rem 1rem;
