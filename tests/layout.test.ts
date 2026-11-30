@@ -224,9 +224,14 @@ test("preview builds, and sites without a token, ship no beacon", () => {
 const isPostImage = (p: string): boolean =>
   /^writing\/[^/]+\/[^/]+\.(webp|png|jpe?g)$/.test(relative(site.outDir, p));
 
+/** Listing thumbnails: a Post's at writing/<slug>.<ext>, plus game-thumbs/ and projects/. */
+const isThumbnail = (p: string): boolean =>
+  /^(writing|game-thumbs|projects)\/[^/]+\.(webp|png|jpe?g)$/.test(relative(site.outDir, p));
+
 test("Lighthouse budget: the built site stays under 106 KB", () => {
   // Share cards are only fetched by link-preview crawlers, never by a page load.
   // Post images load lazily below the fold, so they have their own cap below.
+  // Thumbnails grow with every Post, Game and Project, so each has its own cap below.
   // Games load only on their own page, so they have their own cap (games.test.ts).
   // How this site counts visits is one text page few readers open; its own cap is below.
   // The Holiday decorations load only from 20 November to 25 December; their own cap is below.
@@ -234,7 +239,7 @@ test("Lighthouse budget: the built site stays under 106 KB", () => {
   const total = (dir: string): number =>
     readdirSync(dir).reduce((sum, f) => {
       const p = join(dir, f);
-      if (f === "social.png" || f === "cards" || f === "games" || f === "privacy" || isPostImage(p)) return sum;
+      if (f === "social.png" || f === "cards" || f === "games" || f === "privacy" || isPostImage(p) || isThumbnail(p)) return sum;
       if (isHolidayDecoration(p)) return sum;
       return sum + (statSync(p).isDirectory() ? total(p) : statSync(p).size);
     }, 0);
@@ -249,6 +254,17 @@ test("Lighthouse budget: the Holiday decorations stay under 16 KB", () => {
   const files = readdirSync(join(site.outDir, "_astro")).map((f) => join(site.outDir, "_astro", f)).filter(isHolidayDecoration);
   assert.equal(files.length, 2, "one script, one sheet");
   assert.ok(files.reduce((sum, p) => sum + statSync(p).size, 0) < 16 * 1024);
+});
+
+test("Lighthouse budget: each thumbnail stays under 40 KB", () => {
+  const thumbs = ["writing", "game-thumbs", "projects"]
+    .flatMap((d) => readdirSync(join(site.outDir, d)).map((f) => join(site.outDir, d, f)))
+    .filter(isThumbnail);
+  assert.ok(thumbs.length > 0, "the build has thumbnails to check");
+  for (const p of thumbs) {
+    const kb = statSync(p).size / 1024;
+    assert.ok(kb < 40, `${relative(site.outDir, p)} is ${kb.toFixed(1)} KB`);
+  }
 });
 
 test("Lighthouse budget: How this site counts visits is text only, under 8 KB", () => {
