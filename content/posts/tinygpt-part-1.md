@@ -1,7 +1,7 @@
 ---
 title: "Learning How LLMs Work: The Corpus & Tokenizer (Part 1 of 6)"
 description: "How do LLMs actually work?"
-date: 2026-11-27
+date: 2026-11-29
 draft: false
 tags: [AI, Side projects]
 ---
