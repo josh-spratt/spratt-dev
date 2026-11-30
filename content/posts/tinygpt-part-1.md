@@ -3,7 +3,7 @@ title: "Learning How LLMs Work: The Corpus & Tokenizer (Part 1 of 6)"
 description: "How do LLMs actually work? I build a tiny GPT from scratch, starting with a Shakespeare corpus and two tokenizers: one character per token, then byte-pair encoding."
 date: 2026-11-29
 draft: false
-image: /writing/tinygpt-part-1.png
+image: /writing/tinygpt-part-1.webp
 tags: [AI, Learning Projects]
 ---
 

@@ -3,7 +3,7 @@ title: My finished side projects are all dead
 description: Every project I’ve shipped lately is dead. That doesn’t mean I didn’t finish them.
 date: 2026-11-13
 draft: false
-image: /writing/the-graveyard.png
+image: /writing/the-graveyard.webp
 tags: [AI, Side projects]
 ---
 
