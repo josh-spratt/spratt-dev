@@ -1,7 +1,7 @@
 /* Holiday: the bricks repainted red and green. HolidayBoot sets
    html[data-holiday="on"] from 20 November to 25 December unless the visitor
    turned it off. Only the colours live here, so they apply before the first
-   paint; the lights, snow and switch are holiday-decorations.css, which loads
+   paint; the lights and switch are holiday-decorations.css, which loads
    only in season. */
 
 /* ---- Red and green: the same bricks, repainted ---- */

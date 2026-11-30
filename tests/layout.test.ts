@@ -241,7 +241,7 @@ test("Lighthouse budget: the built site stays under 106 KB", () => {
   assert.ok(total(site.outDir) < 106 * 1024);
 });
 
-/** The Holiday's lights, snow and switch: a script and a sheet, loaded only in season. */
+/** The Holiday's lights and switch: a script and a sheet, loaded only in season. */
 const isHolidayDecoration = (p: string): boolean =>
   /^_astro\/holiday(-decorations)?\.[\w-]+\.(js|css)$/.test(relative(site.outDir, p));
 
