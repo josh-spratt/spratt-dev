@@ -3,7 +3,7 @@ title: "Learning How LLMs Work: The Corpus & Tokenizer (Part 1 of 6)"
 description: "How do LLMs actually work? I build a tiny GPT from scratch, starting with a Shakespeare corpus and two tokenizers: one character per token, then byte-pair encoding."
 date: 2026-11-29
 draft: false
-tags: [AI, Side projects]
+tags: [AI, Learning Projects]
 ---
 
 I have confidently said things like, "It's just predicting the next token!" but what does that even mean? I use AI every day both at work and at home, and I have never dug into how it works. If you want to learn with me, I'd love to have you along for the ride.
