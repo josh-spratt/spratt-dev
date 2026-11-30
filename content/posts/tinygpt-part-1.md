@@ -2,7 +2,7 @@
 title: "Learning How LLMs Work: The Corpus & Tokenizer (Part 1 of 6)"
 description: "How do LLMs actually work?"
 date: 2026-11-27
-draft: true
+draft: false
 tags: [AI, Side projects]
 ---
 
@@ -31,7 +31,7 @@ I decided to do a bit of research, and roll up my sleeves and get my hands dirty
 
 - A corpus is the *big ol' body of text* that a model learns from.
 - Everything the model "knows" has to come from the corpus.
-  - It learns which tokens most frequently follow which.
+  - It learns which tokens (more on those below) most frequently follow which.
 - What's in the data and what's missing from the data shapes what the model does.
 
 ### Where did we get our corpus from?
@@ -41,11 +41,11 @@ I decided to do a bit of research, and roll up my sleeves and get my hands dirty
   - It's ~40k lines
   - It's good for learning because it's small, consistent (although hilarious) style, and an obvious format. You tell very quickly if output looks correct or not.
 
-### s1_data.py
+### Loading the data
 
 This module downloads the raw text data from GitHub. Has functions for splitting the data 90/10 for training/testing and describing the data.
 
-**Described Data**
+**Described data**
 ```plaintext
 Characters:        1,115,394
 Lines:             40,000
@@ -55,17 +55,16 @@ Unique characters: 65
 Train / val split: 1,003,854 / 111,540 characters
 ```
 
-**Train/Validation Split**
+**Train/validation split**
 We train on 90% and hold back 10%. We do this to check that the model learned general patterns instead of memorizing.
 
-## The Tokenizer
+## The tokenizer
 
-### What a tokenizer is
+### What is a tokenizer?
 
 - Neural networks only do arithmetic on numbers, which means "Hello" by itself is not usable.
 - We need a way to translate text into integers (encode), and we need a way to translate those integers back to text (decode).
 - That's what the tokenizer is. It chops the text into pieces (tokens), then each of those pieces gets a number.
-
 
 ### Tokenizer 1: one token per character
 
@@ -88,7 +87,7 @@ We train on 90% and hold back 10%. We do this to check that the model learned ge
 - GPT-style models use a version of BPE.
 - Find the most common pair of adjacent tokens, make it a new token, repeat.
 
-**Simple Example**
+**Simple example**
 ```plaintext
 start   a a a b d a a a b a c   (11 tokens)
 1  aa → Z   Z a b d Z a b a c
@@ -123,7 +122,7 @@ merge 20: 'ha'
 
 - The key: a merge always joins exactly two tokens that already exist.
   - Merges stack: ' th' can't exist until 'th' does.
-  - Encode must replay merges in learned order
+  - Encode must replay merges in learned order.
   - Decode unpacks recursively: ' th' to ' ' + 'th' to ' ' + 't' + 'h'. The base case (a plain character means stop) keeps it from going forever.
 
 **Comparing ours against [tiktoken](https://github.com/openai/tiktoken)**
@@ -132,10 +131,7 @@ ours:     ['un', 'be', 'li', 'e', 'v', 'ab', 'le']   7 tokens
 tiktoken: ['un', 'belie', 'vable']                   3 tokens (GPT-4's cl100k_base)
 ```
 
-**Compression**
-- 1000 chars of Shakespeare: 1000 char tokens
-- 1000 chars of Shakespeare: 398 BPE tokens
-- Now the same number of tokens holds ~2.5x more text, and generating takes less steps.
+- Why so different? Ours learned 500 merges from ~1MB of Shakespeare. cl100k_base learned ~100k merges from a huge slice of the internet, and it splits text into words before merging.
 
 **Example sentence tokenized 3 different ways**
 
@@ -145,6 +141,14 @@ tiktoken: ['un', 'belie', 'vable']                   3 tokens (GPT-4's cl100k_ba
 <div class="token-row"><p class="token-label">tiktoken <span>34 tokens</span></p><p class="token-list"><span>Four</span><span><i>·</i>score</span><span><i>·</i>and</span><span><i>·</i>seven</span><span><i>·</i>years</span><span><i>·</i>ago</span><span><i>·</i>our</span><span><i>·</i>fathers</span><span><i>·</i>brought</span><span><i>·</i>forth</span><span><i>·</i>on</span><span><i>·</i>this</span><span><i>·</i>continent</span><span>,</span><span><i>·</i>a</span><span><i>·</i>new</span><span><i>·</i>nation</span><span>,</span><span><i>·</i>conceived</span><span><i>·</i>in</span><span><i>·</i>Liberty</span><span>,</span><span><i>·</i>and</span><span><i>·</i>dedicated</span><span><i>·</i>to</span><span><i>·</i>the</span><span><i>·</i>proposition</span><span><i>·</i>that</span><span><i>·</i>all</span><span><i>·</i>men</span><span><i>·</i>are</span><span><i>·</i>created</span><span><i>·</i>equal</span><span>.</span></p></div>
 <figcaption>Each box is one token. <i>·</i> marks a space.</figcaption>
 </figure>
+
+## Why it matters
+
+- Bigger tokens are more efficient. In tinygpt, the model can only see 128 tokens at once.
+- With the character tokenizer, that's 128 characters.
+- With the BPE tokenizer, it's about 320 characters.
+- Across the whole corpus, the same number of tokens holds ~2.5x more text, and generating takes fewer steps.
+- The catch: every token in the vocabulary needs its own row in the model's embedding table, so a bigger vocabulary means a bigger model, and rare tokens get fewer examples to learn from. More on that in the next article.
 
 ## What's next
 
