@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { render } from "astro:content";
 import Page from "../../layouts/Page.astro";
 import Tags from "../../components/Tags.astro";
-import { site, siteUrl, getPosts, formatDate } from "../../lib/site";
+import { site, siteUrl, person, getPosts, formatDate } from "../../lib/site";
 
 export async function getStaticPaths() {
   const posts = await getPosts();
@@ -22,6 +22,19 @@ const { title, description, date, updated, image, tags } = post.data;
 const card = `/cards/${post.id}.png`;
 const hasCard = existsSync(resolve(`public${card}`));
 const url = new URL(`/writing/${post.id}/`, siteUrl).href;
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  headline: title,
+  description,
+  url,
+  mainEntityOfPage: url,
+  datePublished: date.toISOString(),
+  dateModified: (updated ?? date).toISOString(),
+  image: `${siteUrl}${hasCard ? card : "/social.png"}`,
+  keywords: tags,
+  author: person,
+};
 ---
 
 <Page
@@ -31,7 +44,8 @@ const url = new URL(`/writing/${post.id}/`, siteUrl).href;
   image={hasCard ? card : undefined}
   imageAlt={title}
   published={date}
-  modified={updated}>
+  modified={updated}
+  structuredData={structuredData}>
   <article class="post">
     <header class:list={["post-head", { "has-cover": image }]}>
       {image && <img class="cover" src={image} alt="" width="160" height="160" />}

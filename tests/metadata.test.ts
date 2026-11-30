@@ -77,6 +77,40 @@ test("A Post page carries its published and updated times; other pages don't", (
   assert.equal(meta(site.html("index.html"), 'meta[property="article:published_time"]'), undefined);
 });
 
+const jsonLd = (file: string) => {
+  const scripts = site.html(file).querySelectorAll('script[type="application/ld+json"]');
+  return scripts.map((s) => JSON.parse(s.text));
+};
+
+test("A Post page describes itself as a BlogPosting by the site's owner", () => {
+  const [ld, ...rest] = jsonLd("writing/newer-post/index.html");
+  assert.equal(rest.length, 0);
+  assert.equal(ld["@context"], "https://schema.org");
+  assert.equal(ld["@type"], "BlogPosting");
+  assert.equal(ld.headline, "Newer Post");
+  assert.equal(ld.description, "The newer one.");
+  assert.equal(ld.url, "https://jspratt.dev/writing/newer-post/");
+  assert.equal(ld.datePublished, "2026-03-10T00:00:00.000Z");
+  assert.equal(ld.dateModified, "2026-04-01T00:00:00.000Z");
+  assert.equal(ld.image, "https://jspratt.dev/social.png");
+  assert.equal(ld.author.name, "Fixture Person");
+  assert.deepEqual(ld.author.sameAs, ["https://github.com/fixture", "https://www.linkedin.com/in/fixture"]);
+  // Never updated: modified falls back to published.
+  const [older] = jsonLd("writing/older-post/index.html");
+  assert.equal(older.dateModified, older.datePublished);
+});
+
+test("The Homepage describes the site's owner as a ProfilePage; list pages carry no JSON-LD", () => {
+  const [ld] = jsonLd("index.html");
+  assert.equal(ld["@type"], "ProfilePage");
+  assert.equal(ld.mainEntity["@type"], "Person");
+  assert.equal(ld.mainEntity.name, "Fixture Person");
+  assert.equal(ld.mainEntity.jobTitle, "Fixture role line");
+  for (const file of ["writing/index.html", "games/index.html", "404.html"]) {
+    assert.equal(jsonLd(file).length, 0, file);
+  }
+});
+
 test("Every published Post shares its own 1200×630 card", async () => {
   const sharp = (await import("sharp")).default;
   const real = buildSite({ mode: "production" });

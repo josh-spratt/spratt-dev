@@ -1,14 +1,15 @@
 ---
 import { isHolidaySeason, HOLIDAY_KEY } from "../lib/holiday";
 // Both emitted as their own content-hashed files, so they cache across pages
-// and deploys, and only load in season.
+// and deploys, and only load in season. no-inline stops Vite turning the
+// small script (under 4 KB) into a data: URI.
 import style from "../styles/holiday-decorations.css?url";
-import decorations from "../scripts/holiday.js?url";
+import decorations from "../scripts/holiday.js?url&no-inline";
 
 // Runs in the head, before the first paint, so the page never flashes yellow
 // before turning green. In season it sets data-season, data-holiday="on" unless
 // this visitor turned it off, and loads the decorations: their sheet first, then
-// the script that builds the lights, snow and switch, so nothing shows unstyled.
+// the script that builds the lights and switch, so nothing shows unstyled.
 // Out of season it does nothing and loads nothing.
 // Kept compact: it ships inline on every page, all year.
 const season = isHolidaySeason.toString().replace(/\s+/g, " ");

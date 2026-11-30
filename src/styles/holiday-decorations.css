@@ -1,9 +1,8 @@
-/* Holiday decorations: the lights, the snow canvas and the switch, all built by
+/* Holiday decorations: the lights and the switch, all built by
    src/scripts/holiday.js. HolidayBoot loads this sheet, then that script, only
    from 20 November to 25 December. Switched off, only the switch shows. */
 
-.lights,
-.snow {
+.lights {
   display: none;
 }
 
@@ -75,17 +74,6 @@ html[data-holiday="on"] .lights {
   }
 }
 
-/* ---- The snow: one canvas over the page that never takes a click ---- */
-html[data-holiday="on"] .snow {
-  position: fixed;
-  inset: 0;
-  z-index: 4;
-  display: block;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-
 /* ---- The switch: a key in the corner, shown all season so it can come back on ---- */
 html[data-season] .holiday-toggle {
   position: fixed;
@@ -154,7 +142,7 @@ html[data-season] .holiday-toggle {
   transform: translate(14px, -50%);
 }
 
-/* Reduced motion: the lights stay lit, and the script doesn't start the snow. */
+/* Reduced motion: the lights stay lit. */
 @media (prefers-reduced-motion: reduce) {
   .lights i::after {
     animation: none;

@@ -140,6 +140,15 @@ export const site: Site = loadSite();
 export const projects: Project[] = loadProjects();
 export const games: Game[] = loadGames();
 
+/** The site's owner as schema.org JSON-LD: the Homepage's subject and every Post's author. */
+export const person = {
+  "@type": "Person",
+  name: site.name,
+  url: `${siteUrl}/`,
+  jobTitle: site.role,
+  sameAs: [site.links.github, site.links.linkedin],
+};
+
 /**
  * Where a Click out leaves the site to: the header Links, then each Project by
  * its title, lowercased to letters, digits and dashes. Pages link to
