@@ -189,13 +189,15 @@ test("the brick stack is in the Homepage Intro only, aria-hidden and with nothin
   }
 });
 
-test("no page ships a script, apart from the analytics beacon, the Holiday decorations and a Post's Copy link handler", () => {
+test("no page ships a script, apart from the analytics beacon, the Holiday decorations, a Post's Copy link handler and JSON-LD", () => {
   const beacon = /^https:\/\/static\.cloudflareinsights\.com\//;
   for (const page of pages) {
     const isPost = /^writing\/[^/]+\/index\.html$/.test(page);
     for (const s of site.html(page).querySelectorAll("script")) {
       if (isPost && s.hasAttribute("data-copy-link-script")) continue;
       if (s.hasAttribute("data-holiday-script") && !s.hasAttribute("src")) continue;
+      // Structured data for search engines; browsers never run it.
+      if (s.getAttribute("type") === "application/ld+json" && !s.hasAttribute("src")) continue;
       assert.match(s.getAttribute("src") ?? "", beacon, `${page} ships a script`);
     }
   }
@@ -212,7 +214,7 @@ test("production pages carry exactly one analytics beacon with the site token", 
 
 test("preview builds, and sites without a token, ship no beacon", () => {
   const preview = buildSite({ contentDir: "tests/fixtures/posts/content", mode: "preview" });
-  const beacons = (s: Site) => s.html("index.html").querySelectorAll("script:not([data-holiday-script])").length;
+  const beacons = (s: Site) => s.html("index.html").querySelectorAll('script:not([data-holiday-script]):not([type="application/ld+json"])').length;
   assert.equal(beacons(preview), 0);
   const noToken = buildSite({ contentDir: "tests/fixtures/content", mode: "production" });
   assert.equal(beacons(noToken), 0);

@@ -16,11 +16,13 @@ interface Props {
   imageAlt?: string;
   published?: Date;
   modified?: Date;
+  structuredData?: Record<string, unknown>;
   /** The Homepage: the name is the Intro's h1, so the header leaves it out. */
   home?: boolean;
 }
 
-const { title, description, type, noindex, image, imageAlt, published, modified, home = false } = Astro.props;
+const { title, description, type, noindex, image, imageAlt, published, modified, structuredData, home = false } =
+  Astro.props;
 const hasPosts = (await getPosts()).length > 0;
 const hasGames = games.length > 0;
 const path = Astro.url.pathname;
@@ -39,6 +41,7 @@ const hasHero = Astro.slots.has("hero");
       imageAlt={imageAlt}
       published={published}
       modified={modified}
+      structuredData={structuredData}
     />
     <HolidayBoot />
   </head>
