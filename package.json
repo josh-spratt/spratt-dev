@@ -18,16 +18,16 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "@lhci/cli": "^0.16.0",
-    "astro": "^7.4.7",
+    "@lhci/cli": "^0.16.1",
+    "astro": "^7.4.13",
     "node-html-parser": "^9.0.7",
     "sharp": "^0.35.5",
     "typescript": "^6.0.3",
-    "wrangler": "^4.158.0"
+    "wrangler": "^4.169.0"
   },
   "dependencies": {
     "@astrojs/rss": "^4.0.19",
-    "@astrojs/sitemap": "^3.7.4"
+    "@astrojs/sitemap": "^3.7.6"
   },
   "overrides": {
     "basic-ftp": "^6.2.4"
