@@ -71,7 +71,7 @@ Branch previews read the live counts but never write them. If D1 fails, the stat
 
 ## Games
 
-Twenty Boats (`/games/twenty-boats/`) and Cactus Boats (`/games/cactus-boats/`) record their page's Views, Plays and Finishes as Events, with the same source and owner rules as Posts. Cactus Boats reports a `play` each time you set sail and a `finish` with ending `sunk` and `survived: false` each time you're sunk:
+Twenty Boats (`/games/twenty-boats/`), Cactus Boats (`/games/cactus-boats/`) and Watchtower (`/games/watchtower/`) record their page's Views, Plays and Finishes as Events, with the same source and owner rules as Posts. Cactus Boats reports a `play` each time you set sail and a `finish` with ending `sunk` and `survived: false` each time you're sunk; Watchtower a `play` when a Play's first Wave starts and a `finish` with ending `time-up` and `survived: false` at TIME UP:
 
 - `view`: a browser navigation to the game's page on `jspratt.dev` is a View, like any page's. The page is served as built.
 - `play`: the game's `play.js` POSTs `{ "event": "play" }` to `/games/twenty-boats/event` when a run starts (a Draw, or Live this night again).
@@ -113,7 +113,7 @@ Watchtower's starter (`public/games/watchtower/play.js`) backs the same three ad
 - `POST /games/watchtower/score` with `{ run, initials, waves, kills, minutes, score }`: Waves cleared, bugs squashed, and minutes the watch counted. The Worker stores its own `scoreOf(waves, kills)` from `public/games/watchtower/score.js` (100 a Wave, 10 a bug), `waves` and `kills` in their own columns (migration 0010), and the minutes as `survived_ms` at 6 real seconds each, so the wall-clock check above applies unchanged. `sinks` stays NULL.
 - `GET /games/watchtower/scores` → `{ "top": [{ initials, score, waves, kills, minutes, at }] }`.
 
-Instead of the sink cap, it refuses a Score whose kills don't fit the Waves (`killRange` in `public/games/watchtower/waves.js`: every bug of a cleared Wave was squashed or got out, at most 9 got out before the last Wave and at least 10 in all), or whose minutes are fewer than those Waves take to send their bugs (`minMinutes`). `waves.js` holds the game's own `waveOf`, which `sim.js` plays, so the checks and the game can't drift. Over 200 Waves is refused outright. Watchtower's Plays and Finishes aren't recorded yet: the run id comes from `scores`, not from a Play.
+Instead of the sink cap, it refuses a Score whose kills don't fit the Waves (`killRange` in `public/games/watchtower/waves.js`: every bug of a cleared Wave was squashed or got out, at most 9 got out before the last Wave and at least 10 in all), or whose minutes are fewer than those Waves take to send their bugs (`minMinutes`). `waves.js` holds the game's own `waveOf`, which `sim.js` plays, so the checks and the game can't drift. Over 200 Waves is refused outright. The run id comes from `scores`, not from a Play.
 
 A very long Watchtower Play can outlast `RUN_MAX_AGE_HOURS`: Wave 45 takes about 2 hours of Waves alone.
 

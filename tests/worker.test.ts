@@ -499,7 +499,7 @@ async function playsAfter(game: string, from: number, expect: number) {
 }
 
 test("a Game's page is served as built", async () => {
-  for (const game of ["twenty-boats", "cactus-boats"]) {
+  for (const game of ["twenty-boats", "cactus-boats", "watchtower"]) {
     const res = await get(`${LIVE}/games/${game}/?ref=hn`, { ...browser, referer: "https://news.ycombinator.com/" });
     assert.equal(res.status, 200);
     assert.equal(res.body, site.read(`games/${game}/index.html`));
@@ -552,6 +552,18 @@ test("Cactus Boats reports Plays and sunk Finishes on the live site, the owner's
     { kind: "finish", ending: "sunk", survived: 0, referrer: "www.reddit.com", ref: "cb", is_me: 0 },
     { kind: "play", ending: null, survived: null, referrer: null, ref: null, is_me: 1 },
     { kind: "finish", ending: "sunk", survived: 0, referrer: null, ref: null, is_me: 1 },
+  ]);
+});
+
+test("Watchtower reports Plays and TIME UP Finishes on the live site", async () => {
+  const url = `${LIVE}/games/watchtower/event`;
+  const from = { ref: "wt", referrer: "https://news.ycombinator.com/" };
+  const before = plays("watchtower").length;
+  assert.equal((await report(url, { event: "play", ...from })).status, 204);
+  assert.equal((await report(url, { event: "finish", ending: "time-up", survived: false, ...from })).status, 204);
+  assert.deepEqual(await playsAfter("watchtower", before, 2), [
+    { kind: "play", ending: null, survived: null, referrer: "news.ycombinator.com", ref: "wt", is_me: 0 },
+    { kind: "finish", ending: "time-up", survived: 0, referrer: "news.ycombinator.com", ref: "wt", is_me: 0 },
   ]);
 });
 

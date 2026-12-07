@@ -1,8 +1,8 @@
 // Starts Watchtower on its page (src/pages/games/watchtower.astro).
 // The game fills #game; its jspratt.dev link goes back to the Homepage.
-// Plays and Finishes aren't reported yet: the Worker starts logging
-// Watchtower when it launches on the Games page. It does back the game's
-// Leaderboard, as Cactus Boats' play.js does.
+// Each Play and Finish is reported to the Worker (worker/index.ts), with the
+// page's ?ref= tag and referrer so it has the same source as the page's View,
+// as Cactus Boats' play.js does. It also backs the game's Leaderboard.
 // ?time=HHMM sets the clock at the start, for trying a particular time.
 
 const game = document.getElementById('game');
@@ -10,6 +10,21 @@ const status = document.getElementById('game-status');
 const params = new URLSearchParams(location.search);
 const time = params.get('time') ?? '';
 const match = /^([01]\d|2[0-3]):?([0-5]\d)$/.exec(time);
+const from = { ref: params.get('ref'), referrer: document.referrer || null };
+
+// Fire and forget: a lost report must never get in the way of the game.
+function report(event) {
+  try {
+    fetch('/games/watchtower/event', {
+      method: 'POST',
+      keepalive: true,
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ...event, ...from }),
+    }).catch(() => {});
+  } catch {
+    // No fetch, or it threw: nothing to do.
+  }
+}
 
 // The Leaderboard, backed by the Worker (worker/index.ts), so the game never
 // knows its addresses. Every call answers null rather than throwing when the
@@ -64,9 +79,10 @@ const leaderboard = {
 try {
   // Imported here rather than at the top, so a module that fails to download
   // shows the message below instead of leaving the page on "Loading".
-  const { mountWatchtower } = await import('./watchtower.js?v=2026-12-06-v3');
+  const { mountWatchtower } = await import('./watchtower.js?v=2026-12-06-v4');
   await mountWatchtower(game, {
     homeHref: '/',
+    onEvent: report,
     leaderboard,
     startMinute: match ? Number(match[1]) * 60 + Number(match[2]) : undefined,
   });

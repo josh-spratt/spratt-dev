@@ -49,11 +49,11 @@ One browser visit to any page of the live site: the Homepage, the Games page, th
 _Avoid_: hit, pageview, read count
 
 **Play**:
-One run of a Game started: in Twenty Boats, a Draw (Draw a passenger, Draw again) or Live this night again; in Cactus Boats, setting sail from the title or Sunk! screen. One View can lead to many Plays. A Play's source is that of the page's View. Only the live site records them, and Josh's are logged but flagged, like his Views.
+One run of a Game started: in Twenty Boats, a Draw (Draw a passenger, Draw again) or Live this night again; in Cactus Boats, setting sail from the title or Sunk! screen; in Watchtower, starting the first Wave. One View can lead to many Plays. A Play's source is that of the page's View. Only the live site records them, and Josh's are logged but flagged, like his Views.
 _Avoid_: session, game start, run (in counts)
 
 **Finish**:
-A Play that reached its Ending. Each Finish records which Ending, and whether the passenger lived. In Cactus Boats every Play ends in a Finish: being sunk (Ending `sunk`, not lived), so its Score says more than its Finishes.
+A Play that reached its Ending. Each Finish records which Ending, and whether the passenger lived. In Cactus Boats and Watchtower every Play ends in a Finish: being sunk (Ending `sunk`), or TIME UP when the last life is lost (Ending `time-up`), never lived, so their Scores say more than their Finishes.
 _Avoid_: completion, win, game over
 
 **Score**:

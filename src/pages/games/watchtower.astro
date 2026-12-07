@@ -3,7 +3,7 @@
 // header or site stylesheet. The game's own jspratt.dev link leads back to the
 // Homepage. The game itself is plain modules in public/games/watchtower/.
 //
-// Until Watchtower is listed in games.json it's unlisted: kept out of search
+// It's listed in games.json; a Game that isn't is unlisted: kept out of search
 // and the sitemap, and reached only by its address.
 import Head from "../../components/Head.astro";
 import { gamePreloads } from "../../lib/game-preloads";
@@ -21,6 +21,8 @@ const listed = games.some((g) => g.slug === "watchtower");
       title={`Watchtower | ${site.name}`}
       description="Tower defense on a digital watch face. Bugs walk only the lit segments of the clock, and every minute the time ticks over, the path changes."
       noindex={!listed}
+      image="/games/watchtower/card.png"
+      imageAlt="Watchtower: a steel digital watch reading 00:00, bugs walking the lit segments past three towers"
       themeColor="#1d1c1a"
       themeColorDark="#1d1c1a"
     />

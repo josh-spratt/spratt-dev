@@ -1,5 +1,14 @@
 [
   {
+    "slug": "watchtower",
+    "title": "Watchtower",
+    "description": "Tower defense on a 1980s digital watch. The bugs walk only the lit segments of the clock, so every minute the time ticks over, their path changes.",
+    "image": "/game-thumbs/watchtower.webp",
+    "tags": [
+      "Strategy"
+    ]
+  },
+  {
     "slug": "cactus-boats",
     "title": "Cactus Boats",
     "description": "An endless broadside shooter: sail a little boat with a cactus for a mast and sink the patrols that keep coming, until they sink you.",
