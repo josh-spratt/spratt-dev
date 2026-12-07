@@ -827,6 +827,94 @@ test("a high sink count that fits the spawn curve is accepted", async () => {
   assert.deepEqual([top[0].initials, top[0].sinks], ["ACE", 154]);
 });
 
+// Watchtower's Leaderboard: the same routes and rules, its own Score (100 a
+// Wave cleared plus 10 a bug squashed) and its own plausibility (waves.js).
+
+const WT_URL = `${LIVE}/games/watchtower`;
+const wtRows = () =>
+  sql("SELECT id, game, initials, survived_ms, sinks, waves, kills, score, submitted_at IS NOT NULL AS submitted, is_me FROM scores WHERE game = 'watchtower' ORDER BY id");
+const wtBoard = async () => JSON.parse((await get(`${WT_URL}/scores`, {})).body).top;
+/** A Watchtower Score for `run` with the right scoreOf, unless `more` says otherwise. */
+const submitWatchtower = (run: number | null, initials: string, waves: number, kills: number, minutes: number, more: object = {}, headers: Record<string, string> = {}, url = WT_URL) =>
+  report(`${url}/score`, { run, initials, waves, kills, minutes, score: waves * 100 + kills * 10, ...more }, headers);
+
+test("leaderboardPath matches Watchtower's three addresses too", () => {
+  assert.deepEqual(leaderboardPath("/games/watchtower/start"), { game: "watchtower", action: "start" });
+  assert.deepEqual(leaderboardPath("/games/watchtower/score"), { game: "watchtower", action: "score" });
+  assert.deepEqual(leaderboardPath("/games/watchtower/scores"), { game: "watchtower", action: "scores" });
+  assert.equal(leaderboardPath("/games/watchtower/event"), null, "Plays and Finishes aren't recorded until launch");
+});
+
+test("a Watchtower Play gets a Score on its own board: Waves, kills and minutes, the Worker's own Score", async () => {
+  const cactus = await board();
+  assert.deepEqual(await wtBoard(), [], "an empty board to start");
+  const run = await startRun({}, WT_URL);
+  assert.ok(Number.isInteger(run));
+  // Cleared 5 Waves (8 + 11 + 14 + 17 + 20 = 70 bugs, up to 9 got out), died in the 6th.
+  backdate(run, 400);
+  const res = await submitWatchtower(run, "wat", 5, 70, 60);
+  assert.equal(res.status, 200, res.body);
+  const { rank, top } = JSON.parse(res.body);
+  assert.equal(rank, 1);
+  assert.deepEqual({ ...top[0], at: undefined }, { initials: "WAT", score: 1200, waves: 5, kills: 70, minutes: 60, at: undefined });
+  assert.deepEqual(wtRows(), [
+    { id: run, game: "watchtower", initials: "WAT", survived_ms: 360_000, sinks: null, waves: 5, kills: 70, score: 1200, submitted: 1, is_me: 0 },
+  ]);
+  assert.deepEqual(await wtBoard(), top);
+  assert.deepEqual(await board(), cactus, "Cactus Boats' board doesn't change");
+
+  const second = await startRun({}, WT_URL);
+  backdate(second, 900);
+  const better = JSON.parse((await submitWatchtower(second, "TOP", 8, 160, 130)).body);
+  assert.equal(better.rank, 1);
+  assert.deepEqual(better.top.map((e: { initials: string; score: number }) => `${e.initials} ${e.score}`), ["TOP 2400", "WAT 1200"]);
+});
+
+test("Watchtower refuses, and writes nothing for, a Score that doesn't add up or fit the Waves", async () => {
+  const run = await startRun({}, WT_URL);
+  backdate(run, 400);
+  const cactusRun = await startRun();
+  backdate(cactusRun, 400);
+  const rows = wtRows();
+  const refusals: [string, Promise<Got>][] = [
+    ["a Score that isn't scoreOf", submitWatchtower(run, "ABC", 5, 70, 60, { score: 1210 })],
+    ["more kills than bugs sent", submitWatchtower(run, "ABC", 5, 112, 60)],
+    ["too few kills for the Waves cleared", submitWatchtower(run, "ABC", 5, 60, 60)],
+    ["no Waves cleared", submitWatchtower(run, "ABC", 0, 0, 2)],
+    ["Waves cleared faster than their bugs come", submitWatchtower(run, "ABC", 5, 70, 3)],
+    ["more minutes than the run has been going", submitWatchtower(run, "ABC", 5, 70, 70)],
+    ["a Cactus Boats Score", report(`${WT_URL}/score`, { run, initials: "ABC", survivedMs: 5000, sinks: 0, score: 50 })],
+    ["another Game's run", submitWatchtower(cactusRun, "ABC", 5, 70, 60)],
+    ["rude Initials", submitWatchtower(run, "KKK", 5, 70, 60)],
+  ];
+  for (const [what, res] of refusals) assert.equal((await res).status, 400, what);
+  assert.deepEqual(wtRows(), rows);
+  assert.equal((await submitWatchtower(run, "OKK", 5, 70, 60)).status, 200, "the run can still be scored");
+});
+
+test("a preview reads Watchtower's live board but adds nothing, and the owner's Score is flagged but shown", async () => {
+  const live = await wtBoard();
+  const preview = await get(`${PREVIEW}/games/watchtower/scores`, {});
+  assert.equal(preview.status, 200);
+  assert.deepEqual(JSON.parse(preview.body).top, live);
+  assert.equal(await startRun({}, `${PREVIEW}/games/watchtower`), null);
+  const rows = wtRows();
+  const unscored = await startRun({}, WT_URL);
+  const before = wtRows();
+  assert.equal((await submitWatchtower(unscored, "PRE", 1, 5, 1, {}, {}, `${PREVIEW}/games/watchtower`)).status, 403);
+  assert.deepEqual(wtRows(), before);
+  assert.equal(before.length, rows.length + 1);
+
+  const mine = await startRun({ cookie: `visitor=${ME}` }, WT_URL);
+  backdate(mine, 3600);
+  const res = await submitWatchtower(mine, "JSP", 20, 750, 400, {}, { cookie: `visitor=${ME}` });
+  assert.equal(res.status, 200, res.body);
+  const { top } = JSON.parse(res.body);
+  assert.equal(top[0].initials, "JSP");
+  assert.equal("is_me" in top[0], false);
+  assert.equal(wtRows().find((r) => r.id === mine)?.is_me, 1);
+});
+
 // Events (docs/database.md).
 
 const VISITOR = "0b3c9d5e-1f2a-4b6c-8d7e-9f0a1b2c3d4e";

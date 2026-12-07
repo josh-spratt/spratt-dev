@@ -26,11 +26,10 @@ import {
   CLOCK_ALLOWANCE_MS,
   LEADERBOARD_MAX_BYTES,
   RUN_MAX_AGE_HOURS,
-  isPlausible,
+  BOARD_COLUMNS,
   leaderboardPath,
-  parseScore,
+  readScore,
   parseStart,
-  scoreOf,
   type LeaderboardGame,
   isLive,
   fromPage,
@@ -284,21 +283,23 @@ const START_RUN = `INSERT INTO scores (game, referrer, ref, is_me) VALUES (?1, ?
 // scored, under RUN_MAX_AGE_HOURS old, and has been going at least as long as
 // it says it survived (less CLOCK_ALLOWANCE_MS). Two Scores sent at once for
 // one run can't both land. The clock is D1's, the same one that stamped started_at.
-const SUBMIT_SCORE = `UPDATE scores SET submitted_at = datetime('now'), initials = ?3, survived_ms = ?4, sinks = ?5, score = ?6, is_me = MAX(is_me, ${OWNER_VISITOR("?7")})
+const SUBMIT_SCORE = `UPDATE scores SET submitted_at = datetime('now'), initials = ?3, survived_ms = ?4, sinks = ?5, score = ?6, is_me = MAX(is_me, ${OWNER_VISITOR("?7")}), waves = ?8, kills = ?9
   WHERE id = ?1 AND game = ?2 AND submitted_at IS NULL
     AND started_at > datetime('now', '-${RUN_MAX_AGE_HOURS} hours')
     AND ?4 <= (julianday('now') - julianday(started_at)) * 86400000 + ${CLOCK_ALLOWANCE_MS}
   RETURNING id`;
-const BOARD = `SELECT initials, score, survived_ms AS survivedMs, sinks, strftime('%Y-%m-%dT%H:%M:%SZ', submitted_at) AS at FROM scores WHERE game = ?1 AND submitted_at IS NOT NULL ORDER BY score DESC, id LIMIT ${BOARD_SIZE}`;
+/** The top Scores of a Game, with its own measures (BOARD_COLUMNS). */
+const BOARD = (game: LeaderboardGame) =>
+  `SELECT initials, score, ${BOARD_COLUMNS[game]}, strftime('%Y-%m-%dT%H:%M:%SZ', submitted_at) AS at FROM scores WHERE game = ?1 AND submitted_at IS NOT NULL ORDER BY score DESC, id LIMIT ${BOARD_SIZE}`;
 const RANK =
   "SELECT COUNT(*) + 1 AS rank FROM scores WHERE game = ?1 AND submitted_at IS NOT NULL AND (score > ?2 OR (score = ?2 AND id < ?3))";
 
+/** A row of the board: Initials, Score and when, and the Game's own measures (BOARD_COLUMNS). */
 interface BoardEntry {
   initials: string;
   score: number;
-  survivedMs: number;
-  sinks: number;
   at: string;
+  [measure: string]: string | number;
 }
 
 const json = (data: unknown, status = 200, cache = "no-store") =>
@@ -340,28 +341,27 @@ async function startRun(request: Request, env: Env, game: LeaderboardGame): Prom
 }
 
 /**
- * POST /games/<name>/score { run, initials, survivedMs, sinks, score } →
- * { rank, top }. The Worker stores its own scoreOf. It refuses (400, writing
- * nothing) rude Initials, a Score that doesn't match scoreOf or sinks more
- * boats than could have come, and a run it never handed out, already scored,
- * too old, or younger than the time survived. Live site only.
+ * POST /games/<name>/score → { rank, top }: Cactus Boats sends { run,
+ * initials, survivedMs, sinks, score }, Watchtower { run, initials, waves,
+ * kills, minutes, score }. The Worker stores its own scoreOf. It refuses (400,
+ * writing nothing) rude Initials, a Score that doesn't match scoreOf or
+ * doesn't fit the game (readScore), and a run it never handed out, already
+ * scored, too old, or younger than the time survived. Live site only.
  */
 async function submitScore(request: Request, env: Env, game: LeaderboardGame): Promise<Response> {
   const refused = refuse(request);
   if (refused) return refused;
-  const sub = parseScore(await request.text());
+  const sub = readScore(game, await request.text());
   if (!sub) return new Response("Bad Request", { status: 400 });
-  if (!isPlausible(sub)) return new Response("Bad Request", { status: 400 });
-  const score = scoreOf(sub.survivedMs, sub.sinks);
   if (!isLive(request)) return new Response("Forbidden", { status: 403 });
   try {
     const row = await env.DB.prepare(SUBMIT_SCORE)
-      .bind(sub.run, game, sub.initials, sub.survivedMs, sub.sinks, score, visitorId(request))
+      .bind(sub.run, game, sub.initials, sub.survivedMs, sub.sinks, sub.score, visitorId(request), sub.waves, sub.kills)
       .first<{ id: number }>();
     if (!row) return new Response("Bad Request", { status: 400 });
     const [rank, top] = await env.DB.batch([
-      env.DB.prepare(RANK).bind(game, score, row.id),
-      env.DB.prepare(BOARD).bind(game),
+      env.DB.prepare(RANK).bind(game, sub.score, row.id),
+      env.DB.prepare(BOARD(game)).bind(game),
     ]);
     return json({ rank: (rank.results[0] as { rank: number }).rank, top: top.results as unknown as BoardEntry[] });
   } catch (err) {
@@ -380,7 +380,7 @@ async function topScores(request: Request, env: Env, game: LeaderboardGame): Pro
     return new Response("Method Not Allowed", { status: 405, headers: { allow: "GET, HEAD" } });
   }
   try {
-    const { results } = await env.DB.prepare(BOARD).bind(game).all<BoardEntry>();
+    const { results } = await env.DB.prepare(BOARD(game)).bind(game).all<BoardEntry>();
     return json({ top: results }, 200, "public, max-age=10");
   } catch (err) {
     console.error("leaderboard read failed", err);
