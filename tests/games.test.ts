@@ -30,6 +30,8 @@ interface Game {
   eventPath: string | null;
   /** Whether the Game has its own 1200×630 share card yet (else the site's). */
   card: boolean;
+  /** Whether it's in games.json yet. Until then it's unlisted: out of search and the sitemap. */
+  listed: boolean;
 }
 
 const games: Record<string, Game> = {
@@ -44,6 +46,7 @@ const games: Record<string, Game> = {
     themeColours: { dark: "#1c1915", light: "#efe7d6" },
     eventPath: "/games/twenty-boats/event",
     card: true,
+    listed: true,
   },
   "cactus-boats": {
     title: "Cactus Boats",
@@ -56,6 +59,21 @@ const games: Record<string, Game> = {
     themeColours: { dark: "#0b2e36", light: "#0b2e36" },
     eventPath: "/games/cactus-boats/event",
     card: true,
+    listed: true,
+  },
+  // Unlisted while it's being built: its share card, Game logging and listing come at launch.
+  watchtower: {
+    title: "Watchtower",
+    entry: "watchtower.js",
+    preloads: ["board.js", "paths.js", "sim.js", "draw.js", "input.js"],
+    minModules: 7,
+    files: ["watchtower.css"],
+    dataFiles: 0,
+    cacheBustConstant: true,
+    themeColours: { dark: "#1d1c1a", light: "#1d1c1a" },
+    eventPath: null,
+    card: false,
+    listed: false,
   },
 };
 
@@ -73,11 +91,12 @@ test("every Game in public/games/ says what's particular to it", () => {
   assert.deepEqual(folders.sort(), Object.keys(games).sort(), "add the Game to `games` in tests/games.test.ts");
 });
 
-test("every Game is listed on the Games page, with a listing image that's built", () => {
+test("every listed Game is on the Games page, with a listing image that's built", () => {
   const doc = site.html("games/index.html");
   const rows = doc.querySelectorAll("main ul.games > li");
   const hrefs = rows.map((r) => r.querySelector("a")?.getAttribute("href"));
-  assert.deepEqual(hrefs.sort(), Object.keys(games).map((name) => `/games/${name}/`).sort(), "add the Game to content/games.json");
+  const listed = Object.entries(games).filter(([, g]) => g.listed).map(([name]) => `/games/${name}/`);
+  assert.deepEqual(hrefs.sort(), listed.sort(), "add the Game to content/games.json, and set listed: true");
   for (const row of rows) {
     const src = row.querySelector("img")?.getAttribute("src");
     assert.ok(src && existsSync(join(site.outDir, src)), `${src} is built`);
@@ -101,7 +120,15 @@ for (const [name, game] of Object.entries(games)) {
     assert.equal(start?.getAttribute("type"), "module");
     assert.match(start?.getAttribute("src") ?? "", new RegExp(`^${escaped(base)}play\\.js\\?v=`));
     assert.equal(doc.querySelector("header.site-header"), null, "the game fills the screen");
-    assert.equal(doc.querySelector('link[rel="canonical"]')?.getAttribute("href"), `https://jspratt.dev${base}`);
+    const sitemap = site.read("sitemap-0.xml");
+    if (game.listed) {
+      assert.equal(doc.querySelector('link[rel="canonical"]')?.getAttribute("href"), `https://jspratt.dev${base}`);
+      assert.equal(doc.querySelector('meta[name="robots"]'), null);
+      assert.ok(sitemap.includes(`https://jspratt.dev${base}<`), "it's in the sitemap");
+    } else {
+      assert.equal(doc.querySelector('meta[name="robots"]')?.getAttribute("content"), "noindex", "unlisted: kept out of search");
+      assert.ok(!sitemap.includes(`https://jspratt.dev${base}<`), "unlisted: not in the sitemap");
+    }
   });
 
   test(`${game.title} shares its own 1200×630 card`, { skip: !game.card && "no share card until it launches" }, async () => {
