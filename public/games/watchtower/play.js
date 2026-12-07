@@ -12,7 +12,7 @@ const match = /^([01]\d|2[0-3]):?([0-5]\d)$/.exec(time);
 try {
   // Imported here rather than at the top, so a module that fails to download
   // shows the message below instead of leaving the page on "Loading".
-  const { mountWatchtower } = await import('./watchtower.js?v=2026-12-06-v1');
+  const { mountWatchtower } = await import('./watchtower.js?v=2026-12-06-v2');
   await mountWatchtower(game, { homeHref: '/', startMinute: match ? Number(match[1]) * 60 + Number(match[2]) : undefined });
   status.remove();
 } catch (error) {

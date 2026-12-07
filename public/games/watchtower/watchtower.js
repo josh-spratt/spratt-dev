@@ -8,18 +8,18 @@
 //
 // The board is in board.js, where bugs go in paths.js, the rules in sim.js
 // (headless, tested in tests/watchtower/), the picture in draw.js and the
-// controls in input.js. This module runs the fixed 1/60 s loop and the
-// buttons and hint under the watch.
+// controls in input.js. This module runs the fixed 1/60 s loop, the pushers
+// (buttons laid over the case) and the hint on the desk.
 
-import { newRun, step, build, startWave, light, STEP, RULES } from './sim.js?v=2026-12-06-v1';
-import { createView } from './draw.js?v=2026-12-06-v1';
-import { createInput } from './input.js?v=2026-12-06-v1';
-import { OUT } from './board.js?v=2026-12-06-v1';
+import { newRun, step, build, startWave, light, STEP, RULES } from './sim.js?v=2026-12-06-v2';
+import { createView } from './draw.js?v=2026-12-06-v2';
+import { createInput } from './input.js?v=2026-12-06-v2';
+import { OUT } from './board.js?v=2026-12-06-v2';
 
 // Matches the ?v= on the imports above (and in the other modules and
 // play.js). Bump them together when a deploy must beat a stale browser cache:
 // there's no build step to hash the filenames.
-const CACHE_BUST = '2026-12-06-v1';
+const CACHE_BUST = '2026-12-06-v2';
 
 const REFUSED = {
   segment: 'Bugs walk the segments: build beside them',
@@ -52,17 +52,24 @@ export async function mountWatchtower(container, opts = {}) {
   await styled;
 
   const face = h('canvas', { class: 'wt-face', 'aria-label': 'Watchtower: a digital watch whose lit segments are the bugs’ path' });
-  const lightButton = h('button', { class: 'wt-button', type: 'button' });
-  const startButton = h('button', { class: 'wt-button', type: 'button' });
+  // The pushers on the case are the real controls: each button sits over its
+  // pusher and the corner of the bezel beside it, so it's big enough to tap.
+  const lightButton = h('button', { class: 'wt-pusher wt-pusher-light', type: 'button' });
+  const startButton = h('button', { class: 'wt-pusher wt-pusher-start', type: 'button' });
   const hint = h('p', { class: 'wt-hint', role: 'status' });
   const restartButton = h('button', { class: 'wt-restart', type: 'button', text: 'Restart' });
   const shelf = homeHref ? h('a', { class: 'wt-shelf', href: homeHref, text: 'jspratt.dev' }) : null;
   const root = h('div', { class: 'wt' },
-    h('div', { class: 'wt-watch' },
-      face,
-      h('div', { class: 'wt-buttons' }, lightButton, startButton),
-      h('div', { class: 'wt-foot' }, hint, restartButton),
+    h('div', { class: 'wt-stage' },
+      h('div', { class: 'wt-watch' },
+        h('div', { class: 'wt-strap wt-strap-top', 'aria-hidden': 'true' }),
+        h('div', { class: 'wt-strap wt-strap-bottom', 'aria-hidden': 'true' }),
+        face,
+        lightButton,
+        startButton,
+      ),
     ),
+    h('div', { class: 'wt-foot' }, hint, restartButton),
     shelf,
   );
   container.append(root);
@@ -78,6 +85,17 @@ export async function mountWatchtower(container, opts = {}) {
   let said = null; // a refusal to show in the hint for a moment
   let saidUntil = 0;
   let time = 0;
+  // Which pushers are held down, and until when a key or click shows them pressed.
+  const held = { light: false, start: false };
+  const pulse = { light: -1, start: -1 };
+  for (const [name, button] of [['light', lightButton], ['start', startButton]]) {
+    const up = () => { held[name] = false; };
+    button.addEventListener('pointerdown', () => { held[name] = true; });
+    button.addEventListener('pointerup', up);
+    button.addEventListener('pointercancel', up);
+    button.addEventListener('pointerleave', up);
+    button.addEventListener('click', () => { pulse[name] = time + 0.12; });
+  }
 
   function say(text) {
     said = text;
@@ -117,19 +135,19 @@ export async function mountWatchtower(container, opts = {}) {
     else if (state.phase === 'build') start = `Start wave ${state.wave}`;
     else if (paused) start = 'Resume';
     const wait = Math.ceil(state.lightCooldown);
-    const lightText = wait > 0 ? `Light (${wait}s)` : 'Light';
+    const lightText = wait > 0 ? `Light (ready in ${wait}s)` : 'Light';
     let tip;
     if (said && time < saidUntil) tip = said;
-    else if (state.phase === 'over') tip = `Time’s up: ${state.kills} bugs squashed, wave ${state.wave}.`;
-    else if (state.phase === 'build') tip = `Bugs follow the black route. Tap the face to build a tower (${RULES.tower.cost} gold).`;
+    else if (state.phase === 'over') tip = `Time’s up: ${state.kills} bugs squashed, wave ${state.wave}. Press START to play again.`;
+    else if (state.phase === 'build') tip = `Bugs follow the dark route. Tap the face beside it to build a tower (${RULES.tower.cost} gold), then press START.`;
     else if (state.now.route.end !== OUT) tip = 'The red X is where bugs are stuck until the minute changes.';
-    else tip = `Light freezes the bugs for ${RULES.light.freeze} seconds.`;
+    else tip = `Press LIGHT to freeze the bugs for ${RULES.light.freeze} seconds.`;
     const key = [start, lightText, tip, state.phase === 'wave' && !paused && wait === 0].join('|');
     if (key === shown) return;
     shown = key;
-    startButton.textContent = start;
-    lightButton.textContent = lightText;
-    lightButton.disabled = state.phase !== 'wave' || paused || wait > 0;
+    startButton.setAttribute('aria-label', start);
+    lightButton.setAttribute('aria-label', lightText);
+    lightButton.setAttribute('aria-disabled', String(state.phase !== 'wave' || paused || wait > 0));
     hint.textContent = tip;
   }
 
@@ -149,7 +167,7 @@ export async function mountWatchtower(container, opts = {}) {
         acc -= STEP;
       }
     }
-    view.draw(state, { paused, time });
+    view.draw(state, { paused, time, pressed: { light: held.light || time < pulse.light, start: held.start || time < pulse.start } });
     label();
   }
   frame = requestAnimationFrame(tick);

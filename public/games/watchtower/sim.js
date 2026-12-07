@@ -24,8 +24,8 @@
 // planFor(minute) of this minute and the next), bugs [{ id, at, to, edge, along,
 // hp, maxHp }], towers [{ x, y }] and shots [{ x, y, tx, ty, life }].
 
-import { FACE, EDGES, IN, OUT, edgeLength, distToEdge, NODES } from './board.js?v=2026-12-06-v1';
-import { planFor, nextStep } from './paths.js?v=2026-12-06-v1';
+import { FACE, EDGES, IN, OUT, edgeLength, distToEdge, NODES } from './board.js?v=2026-12-06-v2';
+import { planFor, nextStep } from './paths.js?v=2026-12-06-v2';
 
 export const STEP = 1 / 60;
 
