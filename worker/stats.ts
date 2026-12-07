@@ -111,7 +111,7 @@ export function refTag(url: URL): string | null {
 }
 
 /** The Games whose Plays and Finishes are recorded, by their name in /games/<name>/. */
-export const GAMES = ["twenty-boats", "cactus-boats"] as const;
+export const GAMES = ["twenty-boats", "cactus-boats", "watchtower"] as const;
 export type Game = (typeof GAMES)[number];
 
 function isGame(name: string | undefined): name is Game {

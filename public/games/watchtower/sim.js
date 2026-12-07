@@ -24,9 +24,9 @@
 // planFor(minute) of this minute and the next), bugs [{ id, at, to, edge, along,
 // hp, maxHp }], towers [{ x, y }] and shots [{ x, y, tx, ty, life }].
 
-import { FACE, EDGES, IN, OUT, edgeLength, distToEdge, NODES } from './board.js?v=2026-12-06-v3';
-import { planFor, nextStep } from './paths.js?v=2026-12-06-v3';
-import { waveOf, LIVES, SPAWN_EVERY, SECONDS_PER_MINUTE } from './waves.js?v=2026-12-06-v3';
+import { FACE, EDGES, IN, OUT, edgeLength, distToEdge, NODES } from './board.js?v=2026-12-06-v4';
+import { planFor, nextStep } from './paths.js?v=2026-12-06-v4';
+import { waveOf, LIVES, SPAWN_EVERY, SECONDS_PER_MINUTE } from './waves.js?v=2026-12-06-v4';
 
 // The Waves live in waves.js, which the Worker imports for the Leaderboard.
 export { waveOf, SECONDS_PER_MINUTE };

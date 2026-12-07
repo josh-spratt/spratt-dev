@@ -78,7 +78,7 @@ test("Real content has the Projects, the Games apart from them, and a real mailt
   const hrefs = (block: string) =>
     html.querySelectorAll(`section[aria-labelledby="${block}"] li > a`).map((a) => a.getAttribute("href"));
   assert.deepEqual(hrefs("projects"), ["/out/marinaradb/"]);
-  assert.deepEqual(hrefs("games"), ["/games/cactus-boats/", "/games/twenty-boats/"]);
+  assert.deepEqual(hrefs("games"), ["/games/watchtower/", "/games/cactus-boats/", "/games/twenty-boats/"]);
   const out = JSON.parse(built.read("out/links.json"));
   assert.equal(out.marinaradb, "https://github.com/josh-spratt/marinaraDB");
   assert.equal(out.email, "mailto:josh@jspratt.dev");

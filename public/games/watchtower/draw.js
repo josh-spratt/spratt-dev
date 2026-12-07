@@ -19,8 +19,8 @@
 // minute's route flashes and the status reads NEW PATH. A red X marks where
 // bugs are blocked.
 
-import { WIDTH, HEIGHT, FACE, NODES, EDGES, COLON, OUT, isOpen } from './board.js?v=2026-12-06-v3';
-import { RULES, SECONDS_PER_MINUTE, bugAt, secondsShown } from './sim.js?v=2026-12-06-v3';
+import { WIDTH, HEIGHT, FACE, NODES, EDGES, COLON, OUT, isOpen } from './board.js?v=2026-12-06-v4';
+import { RULES, SECONDS_PER_MINUTE, bugAt, secondsShown } from './sim.js?v=2026-12-06-v4';
 
 /** How many seconds before each new minute its route starts to flash. */
 export const PREVIEW = 2;

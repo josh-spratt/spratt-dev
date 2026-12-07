@@ -117,7 +117,7 @@ export async function loadDashboard(db: D1Database, q: DashboardQuery, posts: Po
 }
 
 /** Display names for the Games. */
-const GAME_TITLES: Record<string, string> = { "twenty-boats": "Twenty Boats", "cactus-boats": "Cactus Boats" };
+const GAME_TITLES: Record<string, string> = { "twenty-boats": "Twenty Boats", "cactus-boats": "Cactus Boats", watchtower: "Watchtower" };
 
 /** Names for the pages that aren't a Post or a Game. */
 const PAGE_TITLES: Record<string, string> = {

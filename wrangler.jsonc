@@ -46,8 +46,9 @@
 			"/games/cactus-boats/start",
 			"/games/cactus-boats/score",
 			"/games/cactus-boats/scores",
-			// Watchtower: unlisted, so no Plays and Finishes until launch, but its Leaderboard runs.
 			"/games/watchtower/",
+			"/games/watchtower/event",
+			// Watchtower's Leaderboard, like Cactus Boats'.
 			"/games/watchtower/start",
 			"/games/watchtower/score",
 			"/games/watchtower/scores",

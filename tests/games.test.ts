@@ -61,7 +61,6 @@ const games: Record<string, Game> = {
     card: true,
     listed: true,
   },
-  // Unlisted while it's being built: its share card, Game logging and listing come at launch.
   watchtower: {
     title: "Watchtower",
     entry: "watchtower.js",
@@ -71,9 +70,9 @@ const games: Record<string, Game> = {
     dataFiles: 0,
     cacheBustConstant: true,
     themeColours: { dark: "#1d1c1a", light: "#1d1c1a" },
-    eventPath: null,
-    card: false,
-    listed: false,
+    eventPath: "/games/watchtower/event",
+    card: true,
+    listed: true,
   },
 };
 

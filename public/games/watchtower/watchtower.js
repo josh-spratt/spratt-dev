@@ -4,6 +4,8 @@
 //
 // mountWatchtower(container, { homeHref, leaderboard, startMinute }) -> destroy
 //   homeHref     where the jspratt.dev link goes; without it the link is left out
+//   onEvent      gets { event: 'play' } when a Play's first Wave starts, and
+//                { event: 'finish', ending: 'time-up', survived: false } at TIME UP
 //   leaderboard  { start, submit, top }, backed by the page (play.js); without it there's no board
 //   startMinute  the clock at the start of a Play (minutes after midnight), else 23:58
 //
@@ -21,16 +23,16 @@
 // there's no run (a preview) or the Worker refuses the Score, the face takes
 // turns between the tally and the top 10, and the hint says what happened.
 
-import { newRun, step, build, startWave, light, STEP, RULES, START_MINUTE } from './sim.js?v=2026-12-06-v3';
-import { scoreOf } from './score.js?v=2026-12-06-v3';
-import { createView } from './draw.js?v=2026-12-06-v3';
-import { createInput } from './input.js?v=2026-12-06-v3';
-import { OUT } from './board.js?v=2026-12-06-v3';
+import { newRun, step, build, startWave, light, STEP, RULES, START_MINUTE } from './sim.js?v=2026-12-06-v4';
+import { scoreOf } from './score.js?v=2026-12-06-v4';
+import { createView } from './draw.js?v=2026-12-06-v4';
+import { createInput } from './input.js?v=2026-12-06-v4';
+import { OUT } from './board.js?v=2026-12-06-v4';
 
 // Matches the ?v= on the imports above (and in the other modules and
 // play.js). Bump them together when a deploy must beat a stale browser cache:
 // there's no build step to hash the filenames.
-const CACHE_BUST = '2026-12-06-v3';
+const CACHE_BUST = '2026-12-06-v4';
 
 const REFUSED = {
   segment: 'Bugs walk the segments: build beside them',
@@ -94,7 +96,7 @@ function h(tag, props = {}, ...children) {
 }
 
 export async function mountWatchtower(container, opts = {}) {
-  const { homeHref, leaderboard, startMinute } = opts;
+  const { homeHref, onEvent, leaderboard, startMinute } = opts;
   // The stylesheet goes in first and the game waits for it, so the first frame
   // is never unstyled. A stylesheet that fails still lets the game run.
   const link = h('link', { rel: 'stylesheet', href: new URL(`./watchtower.css?v=${CACHE_BUST}`, import.meta.url).href });
@@ -173,7 +175,10 @@ export async function mountWatchtower(container, opts = {}) {
       if (state.phase === 'over') {
         if (end && end.mode !== 'sending' && time - end.settled >= SETTLE) restart();
       } else if (state.phase === 'build') {
-        if (state.wave === 1) beginRun();
+        if (state.wave === 1) {
+          beginRun();
+          onEvent?.({ event: 'play' });
+        }
         startWave(state);
       } else paused = !paused;
     },
@@ -228,6 +233,7 @@ export async function mountWatchtower(container, opts = {}) {
 
   /** TIME UP: the tally at once, then, once the run id is in, Initials or the board. */
   async function onTimeUp() {
+    onEvent?.({ event: 'finish', ending: 'time-up', survived: false });
     const waves = state.wave - 1;
     const tally = { waves, kills: state.kills, minutes: state.minute - firstMinute, score: scoreOf(waves, state.kills) };
     const play = (end = { ...tally, mode: 'tally', mine: -1, note: '', tip: '', settled: time + SETTLE, shownAt: time });
