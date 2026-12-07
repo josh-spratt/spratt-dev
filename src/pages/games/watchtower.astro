@@ -1,0 +1,74 @@
+---
+// A Game page: the game takes the whole screen, so there's no yellow column,
+// header or site stylesheet. The game's own jspratt.dev link leads back to the
+// Homepage. The game itself is plain modules in public/games/watchtower/.
+//
+// Until Watchtower is listed in games.json it's unlisted: kept out of search
+// and the sitemap, and reached only by its address.
+import Head from "../../components/Head.astro";
+import { gamePreloads } from "../../lib/game-preloads";
+import { games, site } from "../../lib/site";
+
+// Preload every module the game loads, read from its own source.
+const { base, version, modules } = gamePreloads("watchtower", "watchtower.js");
+const listed = games.some((g) => g.slug === "watchtower");
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <Head
+      title={`Watchtower | ${site.name}`}
+      description="Tower defense on a digital watch face. Bugs walk only the lit segments of the clock, and every minute the time ticks over, the path changes."
+      noindex={!listed}
+      themeColor="#1d1c1a"
+      themeColorDark="#1d1c1a"
+    />
+    <link rel="preload" as="style" href={`${base}watchtower.css?v=${version}`} />
+    {modules.map((href) => <link rel="modulepreload" href={href} />)}
+    <style is:global>
+      /* The desk the watch lies on, the same in light and dark, so loading
+         doesn't flash. Nothing scrolls, zooms or selects while you play on a phone. */
+      :root {
+        color-scheme: dark;
+        --game-desk: #1d1c1a;
+        --game-ink: #f1efe8;
+      }
+
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        overscroll-behavior: none;
+        touch-action: manipulation;
+        -webkit-text-size-adjust: 100%;
+      }
+
+      body {
+        margin: 0;
+        background: var(--game-desk);
+      }
+
+      .game {
+        position: fixed;
+        inset: 0;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      .game-status {
+        margin: 0;
+        padding: 2rem clamp(1rem, 4vw, 2.5rem);
+        color: var(--game-ink);
+        font: 0.875rem/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="game" class="game">
+      <p id="game-status" class="game-status" role="status">Loading Watchtower…</p>
+    </div>
+    <noscript><p class="game-status">Watchtower needs JavaScript to run.</p></noscript>
+    <script is:inline type="module" src={`${base}play.js?v=${version}`} data-game-script></script>
+  </body>
+</html>

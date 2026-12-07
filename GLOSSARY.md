@@ -25,7 +25,7 @@ A single piece of writing published under `/writing`. A long-form write-up about
 _Avoid_: article, blog entry
 
 **Game**:
-Something you play in the browser, served from this site at `/games/<name>/`. Its page is the game alone, full screen, with no header or yellow column. The game's code lives in `public/games/<name>/`, and its own tests in `tests/<name>/`. Each Game is listed in `games.json` (title, one-line description, image, Tags) and shown on the Games page and in the Homepage's Games block, not with the Projects.
+Something you play in the browser, served from this site at `/games/<name>/`. Its page is the game alone, full screen, with no header or yellow column. The game's code lives in `public/games/<name>/`, and its own tests in `tests/<name>/`. Each Game is listed in `games.json` (title, one-line description, image, Tags) and shown on the Games page and in the Homepage's Games block, not with the Projects. A Game not yet in `games.json` is unlisted: its page works at its address but is kept out of search, the sitemap and the Games page while it's being built.
 _Avoid_: cart, app, demo, project (for a Game)
 
 **Games page**:

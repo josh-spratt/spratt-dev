@@ -1,0 +1,112 @@
+/* Watchtower: the watch, as big as the screen allows, with its two buttons
+   and a hint underneath. The page sets the background (--game-desk). */
+
+.wt {
+  --wt-ink: #f1efe8;
+  --wt-muted: #b4b2a9;
+  --wt-button: #3a3936;
+  --wt-button-edge: #5f5e5a;
+  --wt-under: 11rem; /* room under the watch for the buttons and hint */
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  box-sizing: border-box;
+  color: var(--wt-ink);
+  font: 0.875rem/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+.wt-watch {
+  /* The watch is 360 × 290, so its width is capped by the height left over too. */
+  width: min(100%, 34rem, calc((100dvh - var(--wt-under)) * 360 / 290));
+}
+
+.wt-face {
+  display: block;
+  width: 100%;
+  aspect-ratio: 360 / 290;
+  touch-action: manipulation;
+  cursor: crosshair;
+}
+
+.wt-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.625rem;
+  margin-top: 0.75rem;
+}
+
+.wt-button,
+.wt-restart {
+  font: inherit;
+  color: var(--wt-ink);
+  background: var(--wt-button);
+  border: 1px solid var(--wt-button-edge);
+  border-radius: 0.75rem;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.wt-button {
+  min-height: 3rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.9375rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.35);
+}
+
+.wt-button:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: inset 0 -1px 0 rgb(0 0 0 / 0.35);
+}
+
+.wt-button:disabled {
+  color: var(--wt-muted);
+  opacity: 0.6;
+  cursor: default;
+}
+
+.wt-button:focus-visible,
+.wt-restart:focus-visible,
+.wt-shelf:focus-visible {
+  outline: 2px solid #9fe1cb;
+  outline-offset: 2px;
+}
+
+.wt-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.625rem;
+}
+
+.wt-hint {
+  margin: 0;
+  min-height: 2.8em;
+  color: var(--wt-muted);
+  font-size: 0.8125rem;
+}
+
+.wt-restart {
+  flex: none;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.875rem;
+  background: transparent;
+  font-size: 0.8125rem;
+}
+
+.wt-shelf {
+  position: absolute;
+  top: max(0.75rem, env(safe-area-inset-top));
+  left: max(1rem, env(safe-area-inset-left));
+  color: var(--wt-muted);
+  font-size: 0.75rem;
+  text-decoration: none;
+}
+
+.wt-shelf:hover {
+  color: var(--wt-ink);
+}
