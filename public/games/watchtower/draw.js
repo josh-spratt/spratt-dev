@@ -2,10 +2,13 @@
 // drawn from the simulation's state onto a canvas. It reads the state and
 // never changes it.
 //
-//   createView(canvas) -> { fit(cssWidth, dpr), draw(state, ui), toFace(clientX, clientY) }
-//   ui is { paused, time, pressed }: time is real seconds (for the marching
+//   createView(canvas) -> { fit(cssWidth, dpr), draw(state, ui), toFace(clientX, clientY), initialsAt() }
+//   ui is { paused, time, pressed, end }: time is real seconds (for the marching
 //   dashes and the LCD's slow response), pressed says which pushers are held
-//   ({ light, start }).
+//   ({ light, start }), and end is what the face shows at TIME UP (from
+//   watchtower.js): its `show` is 'tally', 'board', 'initials' or 'sending'.
+//   initialsAt() -> [[x, x, x], y]: where the three Initials sit on the face,
+//   and the line between stepping a letter up and down.
 //
 // It should look like a watch first and a game second: a case with two
 // pushers, a printed bezel and an LCD whose segments are angled bars over
@@ -16,8 +19,8 @@
 // minute's route flashes and the status reads NEW PATH. A red X marks where
 // bugs are blocked.
 
-import { WIDTH, HEIGHT, FACE, NODES, EDGES, COLON, OUT, isOpen } from './board.js?v=2026-12-06-v2';
-import { RULES, SECONDS_PER_MINUTE, bugAt, secondsShown } from './sim.js?v=2026-12-06-v2';
+import { WIDTH, HEIGHT, FACE, NODES, EDGES, COLON, OUT, isOpen } from './board.js?v=2026-12-06-v3';
+import { RULES, SECONDS_PER_MINUTE, bugAt, secondsShown } from './sim.js?v=2026-12-06-v3';
 
 /** How many seconds before each new minute its route starts to flash. */
 export const PREVIEW = 2;
@@ -52,23 +55,30 @@ const FONT = {};
 const GLYPHS = `
 A 01110 10001 10001 11111 10001 10001 10001
 B 11110 10001 10001 11110 10001 10001 11110
+C 01110 10001 10000 10000 10000 10001 01110
 D 11110 10001 10001 10001 10001 10001 11110
 E 11111 10000 10000 11110 10000 10000 11111
 F 11111 10000 10000 11110 10000 10000 10000
 G 01110 10001 10000 10111 10001 10001 01111
 H 10001 10001 10001 11111 10001 10001 10001
 I 01110 00100 00100 00100 00100 00100 01110
+J 00111 00010 00010 00010 00010 10010 01100
+K 10001 10010 10100 11000 10100 10010 10001
 L 10000 10000 10000 10000 10000 10000 11111
 M 10001 11011 10101 10101 10001 10001 10001
 N 10001 10001 11001 10101 10011 10001 10001
 O 01110 10001 10001 10001 10001 10001 01110
 P 11110 10001 10001 11110 10000 10000 10000
+Q 01110 10001 10001 10001 10101 10010 01101
 R 11110 10001 10001 11110 10100 10010 10001
 S 01111 10000 10000 01110 00001 00001 11110
 T 11111 00100 00100 00100 00100 00100 00100
 U 10001 10001 10001 10001 10001 10001 01110
 V 10001 10001 10001 10001 10001 01010 00100
 W 10001 10001 10001 10101 10101 10101 01010
+X 10001 10001 01010 00100 01010 10001 10001
+Y 10001 10001 01010 00100 00100 00100 00100
+Z 11111 00001 00010 00100 01000 10000 11111
 0 01110 10001 10011 10101 11001 10001 01110
 1 00100 01100 00100 00100 00100 00100 01110
 2 01110 10001 00001 00010 00100 01000 11111
@@ -80,6 +90,9 @@ W 10001 10001 10001 10101 10101 10101 01010
 8 01110 10001 10001 01110 10001 10001 01110
 9 01110 10001 10001 01111 00001 00010 01100
 : 00000 00000 00100 00000 00100 00000 00000
+. 00000 00000 00000 00000 00000 01100 01100
+! 00100 00100 00100 00100 00100 00000 00100
+- 00000 00000 00000 11111 00000 00000 00000
 `;
 for (const line of GLYPHS.trim().split('\n')) {
   const [ch, ...rows] = line.split(' ');
@@ -94,7 +107,14 @@ const SPRITES = {
   ],
   tower: ['1010101', '1111111', '0111110', '0110110', '0111110', '0111110', '1111111'],
   lamp: ['01110', '11111', '11111', '01110', '00000', '01110'],
+  up: ['00100', '01110', '11111'],
+  down: ['11111', '01110', '00100'],
 };
+
+// TIME UP: the middle of the face, and where the Initials go.
+const CX = WIDTH / 2;
+const CY = FACE.y + FACE.h / 2;
+const INITIALS = { xs: [CX - 44, CX, CX + 44], top: CY - 22, px: 5 };
 
 export function createView(canvas) {
   const ctx = canvas.getContext('2d');
@@ -343,7 +363,7 @@ export function createView(canvas) {
 
   // ── A frame ────────────────────────────────────────────────────────────
 
-  function draw(state, { paused = false, time = 0, pressed = {} } = {}) {
+  function draw(state, { paused = false, time = 0, pressed = {}, end = null } = {}) {
     const dt = lastTime === null ? 1 : Math.min(0.1, Math.max(0, time - lastTime));
     lastTime = time;
     const dpr = canvas.width / WIDTH;
@@ -444,7 +464,7 @@ export function createView(canvas) {
       if (paused) status = Math.floor(time * 2) % 2 ? 'HOLD' : '';
       else if (left <= PREVIEW) status = `NEW PATH ${left}`;
       else status = route.end === OUT ? 'RUN' : 'WAIT';
-    } else if (over) status = '';
+    } else if (over) status = { board: 'TOP 10', initials: 'HI SCORE', sending: 'HI SCORE' }[end?.show] ?? '';
     text(status, WIDTH / 2, top, { align: 'center' });
     text(`G${state.gold}`, FACE.x + 11, bottom);
     // A life lost: the LIFE readout flashes inverted for a moment.
@@ -520,12 +540,7 @@ export function createView(canvas) {
       }
     }
 
-    if (over) {
-      // The alarm: TIME UP flashing, and the tally underneath.
-      const on = Math.floor(time * 2.5) % 4 !== 3;
-      if (on) text('TIME UP', WIDTH / 2, FACE.y + FACE.h / 2 - 26, { px: 3.6, align: 'center' });
-      text(`${state.kills} BUGS`, WIDTH / 2, FACE.y + FACE.h / 2 + 14, { px: 2, align: 'center' });
-    }
+    if (over) drawEnd(end, time, lightOn ? GLOW.glass : LCD.glass);
 
     glass();
     if (lightOn) {
@@ -542,5 +557,64 @@ export function createView(canvas) {
     ctx.textAlign = 'left';
   }
 
-  return { fit, draw, toFace };
+  // ── TIME UP ────────────────────────────────────────────────────────────
+
+  /**
+   * The end of a Play, in the LCD's pixels: the alarm and the tally, the top
+   * 10, or the Initials being entered. `glassColour` is the glass, for text
+   * shown inverted.
+   */
+  function drawEnd(end, time, glassColour) {
+    const show = end?.show ?? 'tally';
+    if (show === 'tally') {
+      // The alarm: TIME UP flashing, and the tally underneath.
+      const on = Math.floor(time * 2.5) % 4 !== 3;
+      if (on) text('TIME UP', CX, CY - 48, { px: 3.6, align: 'center' });
+      if (end) {
+        text(`SCORE ${end.score}`, CX, CY - 14, { px: 2.4, align: 'center' });
+        text(`${end.waves} WAVE${end.waves === 1 ? '' : 'S'}  ${end.kills} BUGS`, CX, CY + 12, { align: 'center' });
+      }
+    } else if (show === 'board') {
+      const rows = end.top;
+      if (!rows) text('BOARD OFFLINE', CX, CY - 18, { px: 2, align: 'center' });
+      else if (rows.length === 0) text('NO SCORES YET', CX, CY - 18, { px: 2, align: 'center' });
+      // Two columns of five: rank, Initials and Score, yours shown inverted.
+      rows.forEach((e, i) => {
+        const x = i < 5 ? FACE.x + 16 : CX + 14;
+        const y = FACE.y + 30 + (i % 5) * 20;
+        const row = `${String(i + 1).padStart(2, ' ')} ${e.initials} ${String(e.score).padStart(5, ' ')}`;
+        if (i === end.mine && Math.floor(time * 2) % 4 !== 3) {
+          ctx.fillStyle = ink(0.9);
+          ctx.fillRect(x - 3, y - 3, row.length * 6 * 1.55 + 4, 16);
+          text(row, x, y, { colour: glassColour });
+        } else text(row, x, y);
+      });
+    } else {
+      // The Initials: the one being set blinks, with an arrow above and below
+      // and a bar under it.
+      const { xs, top, px } = INITIALS;
+      text(`SCORE ${end.score}`, CX, FACE.y + 28, { px: 2, align: 'center' });
+      const entering = show === 'initials';
+      end.letters.forEach((c, i) => {
+        const here = entering && i === end.at;
+        if (!here || Math.floor(time * 3) % 3 !== 2) text(c, xs[i], top, { px, align: 'center' });
+        if (!here) return;
+        ctx.fillStyle = ink(0.9);
+        ctx.fillRect(xs[i] - 15, top + 7 * px + 4, 30, 3);
+        sprite(SPRITES.up, xs[i], top - 9, 1.8, ink(0.6));
+        sprite(SPRITES.down, xs[i], top + 7 * px + 15, 1.8, ink(0.6));
+      });
+      if (entering) text('LIGHT: LETTER  START: SET', CX, CY + 52, { align: 'center' });
+      else if (Math.floor(time * 3) % 2 === 0) text('SENDING', CX, CY + 52, { align: 'center' });
+      return;
+    }
+    if (end?.note) text(end.note, CX, CY + 44, { align: 'center' });
+  }
+
+  function initialsAt() {
+    const { xs, top, px } = INITIALS;
+    return [xs, top + (7 * px) / 2];
+  }
+
+  return { fit, draw, toFace, initialsAt };
 }

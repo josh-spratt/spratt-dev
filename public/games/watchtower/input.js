@@ -3,10 +3,11 @@
 // the handlers it's given and knows nothing of the rules.
 //
 //   createInput({ face, lightButton, startButton, restartButton }, handlers) -> { destroy }
-//   handlers: onTap(clientX, clientY), onLight(), onStart(), onRestart(), onAway()
+//   handlers: onTap(clientX, clientY), onLight(), onStart(), onRestart(), onAway(), onKey(key)
 //
-// Keys: Space or Enter is START/PAUSE, L is LIGHT. A blur or a hidden tab
-// calls onAway, which pauses a Wave.
+// Keys: Space or Enter is START/PAUSE, L is LIGHT. onKey(key) sees every key
+// first and returns true when it took it (the Initials take letters, arrows,
+// Enter and Esc). A blur or a hidden tab calls onAway, which pauses a Wave.
 
 export function createInput({ face, lightButton, startButton, restartButton }, handlers) {
   const off = [];
@@ -22,6 +23,10 @@ export function createInput({ face, lightButton, startButton, restartButton }, h
 
   on(window, 'keydown', (ev) => {
     if (ev.metaKey || ev.ctrlKey || ev.altKey || ev.repeat) return;
+    if (handlers.onKey?.(ev.key)) {
+      ev.preventDefault();
+      return;
+    }
     // A focused button already answers Space and Enter with a click.
     if ((ev.key === ' ' || ev.key === 'Enter') && ev.target instanceof HTMLButtonElement) return;
     if (ev.key === ' ' || ev.key === 'Enter') handlers.onStart();

@@ -83,7 +83,7 @@ To record another Game, add its name to `GAMES` in `worker/stats.ts` and its tit
 
 ## Leaderboard
 
-Cactus Boats keeps a global Leaderboard in `scores`, one row per Play that asked to be scored. The game's starter (`public/games/cactus-boats/play.js`) backs its `leaderboard` option with three addresses, so the game itself never knows URLs:
+Cactus Boats and Watchtower each keep a global Leaderboard in `scores`, one row per Play that asked to be scored, told apart by `game`. Both work the same way; Cactus Boats is described here, and Watchtower's differences follow. The game's starter (`public/games/cactus-boats/play.js`) backs its `leaderboard` option with three addresses, so the game itself never knows URLs:
 
 - `POST /games/cactus-boats/start` with `{ ref, referrer }` → `{ "run": 42 }`. The Worker adds a row stamped with `started_at` and the Play's source, cleaned like a Play's. Off the live hostname, or if D1 fails, it answers `{ "run": null }` and writes nothing, and the game shows the board as read-only.
 - `POST /games/cactus-boats/score` with `{ run, initials, survivedMs, sinks, score }` → `{ rank, top }`. The Worker fills in that run's row: `submitted_at`, the Initials (exactly three letters, uppercased), the time, the sinks, and its own `scoreOf(survivedMs, sinks)` from the game's `score.js`. It answers 400 for a Score that doesn't match, a run it never handed out, or a malformed body; 403 off the live hostname; 503 if D1 fails.
@@ -105,6 +105,17 @@ To stop the casual cheats, `score` also refuses a Score with a 400 and writes no
 - `sinks` is more than the game's spawner could have sent in `survivedMs` (`maxSpawnedBy` in `public/games/cactus-boats/spawn.js`). The Worker imports that same function, so the cap and the game can't drift, and a test checks that they agree.
 
 The run checks are part of the `UPDATE` itself, so two Scores sent at the same moment for one run can't both land. The game shows a refused Score as "not accepted" and carries on.
+
+### Watchtower
+
+Watchtower's starter (`public/games/watchtower/play.js`) backs the same three addresses under `/games/watchtower/`. Its run starts when a Play's first Wave does, and its Score goes in at TIME UP:
+
+- `POST /games/watchtower/score` with `{ run, initials, waves, kills, minutes, score }`: Waves cleared, bugs squashed, and minutes the watch counted. The Worker stores its own `scoreOf(waves, kills)` from `public/games/watchtower/score.js` (100 a Wave, 10 a bug), `waves` and `kills` in their own columns (migration 0010), and the minutes as `survived_ms` at 6 real seconds each, so the wall-clock check above applies unchanged. `sinks` stays NULL.
+- `GET /games/watchtower/scores` → `{ "top": [{ initials, score, waves, kills, minutes, at }] }`.
+
+Instead of the sink cap, it refuses a Score whose kills don't fit the Waves (`killRange` in `public/games/watchtower/waves.js`: every bug of a cleared Wave was squashed or got out, at most 9 got out before the last Wave and at least 10 in all), or whose minutes are fewer than those Waves take to send their bugs (`minMinutes`). `waves.js` holds the game's own `waveOf`, which `sim.js` plays, so the checks and the game can't drift. Over 200 Waves is refused outright. Watchtower's Plays and Finishes aren't recorded yet: the run id comes from `scores`, not from a Play.
+
+A very long Watchtower Play can outlast `RUN_MAX_AGE_HOURS`: Wave 45 takes about 2 hours of Waves alone.
 
 These checks stop hand-edited requests and replayed runs. They don't stop someone scripting a plausible Score from the page's own origin: start a run, wait, then send a time and sink count that fit. For a personal site that's accepted, as it is for Plays. If it happens, remove the Score by hand (below).
 

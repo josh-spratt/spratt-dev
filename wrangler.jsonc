@@ -46,8 +46,11 @@
 			"/games/cactus-boats/start",
 			"/games/cactus-boats/score",
 			"/games/cactus-boats/scores",
-			// Watchtower: unlisted, so only its page for now; Plays and Finishes come at launch.
+			// Watchtower: unlisted, so no Plays and Finishes until launch, but its Leaderboard runs.
 			"/games/watchtower/",
+			"/games/watchtower/start",
+			"/games/watchtower/score",
+			"/games/watchtower/scores",
 			// Click outs: /out/<name>/ records it and redirects.
 			"/out/*",
 			"/stats",

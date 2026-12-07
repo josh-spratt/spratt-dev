@@ -65,8 +65,8 @@ const games: Record<string, Game> = {
   watchtower: {
     title: "Watchtower",
     entry: "watchtower.js",
-    preloads: ["board.js", "paths.js", "sim.js", "draw.js", "input.js"],
-    minModules: 7,
+    preloads: ["board.js", "paths.js", "waves.js", "sim.js", "score.js", "draw.js", "input.js"],
+    minModules: 9,
     files: ["watchtower.css"],
     dataFiles: 0,
     cacheBustConstant: true,

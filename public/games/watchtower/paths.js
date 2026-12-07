@@ -12,7 +12,7 @@
 //   routeOf(lit, dist) -> { hops: [{ a, b, edge }], end }  the way from IN
 //   planFor(minute) -> { lit, dist, route }  all of the above for a minute
 
-import { NODES, EDGES, LINKS, IN, OUT, ML, MR, isOpen, edgeLength, litAt } from './board.js?v=2026-12-06-v2';
+import { NODES, EDGES, LINKS, IN, OUT, ML, MR, isOpen, edgeLength, litAt } from './board.js?v=2026-12-06-v3';
 
 /** Every node's distance along open edges to its group's Target. */
 export function distances(lit) {

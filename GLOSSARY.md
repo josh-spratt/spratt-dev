@@ -57,7 +57,7 @@ A Play that reached its Ending. Each Finish records which Ending, and whether th
 _Avoid_: completion, win, game over
 
 **Score**:
-The points from one Play of Cactus Boats: points for each second survived plus more for each boat sunk, from `scoreOf` in the game's `score.js`.
+The points from one Play of a Game with a Leaderboard, from `scoreOf` in the game's `score.js`. In Cactus Boats: points for each second survived plus more for each boat sunk. In Watchtower: 100 for each Wave cleared plus 10 for each bug squashed.
 _Avoid_: high score, points total
 
 **Leaderboard**:

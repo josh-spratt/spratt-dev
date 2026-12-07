@@ -24,13 +24,14 @@
 // planFor(minute) of this minute and the next), bugs [{ id, at, to, edge, along,
 // hp, maxHp }], towers [{ x, y }] and shots [{ x, y, tx, ty, life }].
 
-import { FACE, EDGES, IN, OUT, edgeLength, distToEdge, NODES } from './board.js?v=2026-12-06-v2';
-import { planFor, nextStep } from './paths.js?v=2026-12-06-v2';
+import { FACE, EDGES, IN, OUT, edgeLength, distToEdge, NODES } from './board.js?v=2026-12-06-v3';
+import { planFor, nextStep } from './paths.js?v=2026-12-06-v3';
+import { waveOf, LIVES, SPAWN_EVERY, SECONDS_PER_MINUTE } from './waves.js?v=2026-12-06-v3';
+
+// The Waves live in waves.js, which the Worker imports for the Leaderboard.
+export { waveOf, SECONDS_PER_MINUTE };
 
 export const STEP = 1 / 60;
-
-/** Real seconds to one minute on the watch. */
-export const SECONDS_PER_MINUTE = 6;
 
 /** 23:58, so the first Wave runs through midnight. */
 export const START_MINUTE = 23 * 60 + 58;
@@ -38,9 +39,9 @@ export const START_MINUTE = 23 * 60 + 58;
 /** All the tuning in one place. */
 export const RULES = {
   startGold: 75,
-  lives: 10,
+  lives: LIVES,
   bugSpeed: 30, // face units a second
-  spawnEvery: 1.3, // seconds between bugs in a Wave
+  spawnEvery: SPAWN_EVERY, // seconds between bugs in a Wave
   killGold: 3,
   waveGold: 10, // for clearing a Wave
   tower: { cost: 25, range: 50, every: 0.55, damage: 1, spacing: 16 },
@@ -48,11 +49,6 @@ export const RULES = {
   /** How far a Tower must stand from any segment or Doorway. */
   clearance: 9,
 };
-
-/** How many bugs Wave n sends, and their hit points. */
-export function waveOf(n) {
-  return { count: 5 + 3 * n, hp: 2 + 1.5 * n };
-}
 
 export function newRun({ startMinute = START_MINUTE } = {}) {
   return {

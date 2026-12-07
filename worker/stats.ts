@@ -174,11 +174,13 @@ export function parseGameEvent(body: string): GameEvent | null {
 
 import { scoreOf } from "../public/games/cactus-boats/score.js";
 import { maxSpawnedBy } from "../public/games/cactus-boats/spawn.js";
+import { scoreOf as watchtowerScoreOf } from "../public/games/watchtower/score.js";
+import { killRange, minMinutes, SECONDS_PER_MINUTE } from "../public/games/watchtower/waves.js";
 
-export { scoreOf };
+export { scoreOf, watchtowerScoreOf };
 
 /** The Games with a Leaderboard, by their name in /games/<name>/. */
-export const LEADERBOARD_GAMES = ["cactus-boats"] as const;
+export const LEADERBOARD_GAMES = ["cactus-boats", "watchtower"] as const;
 export type LeaderboardGame = (typeof LEADERBOARD_GAMES)[number];
 
 /** How many Scores the board shows. */
@@ -230,7 +232,7 @@ export function parseStart(body: string): { referrer: string | null; ref: string
   return { referrer: typeof d.referrer === "string" ? hostOf(d.referrer) : null, ref: cleanTag(d.ref as string) };
 }
 
-/** A Score as the game sends it when the player is sunk. */
+/** A Cactus Boats Score as the game sends it when the player is sunk. */
 export interface ScoreSubmission {
   run: number;
   initials: string;
@@ -281,6 +283,95 @@ export function maxSinks(survivedMs: number): number {
 export function isPlausible(sub: ScoreSubmission): boolean {
   return sub.score === scoreOf(sub.survivedMs, sub.sinks) && sub.sinks <= maxSinks(sub.survivedMs);
 }
+
+// Watchtower's Score: Waves cleared and bugs squashed (public/games/watchtower/score.js).
+
+/** A Watchtower Score as the game sends it at TIME UP. */
+export interface WatchtowerSubmission {
+  run: number;
+  initials: string;
+  /** Waves cleared: the Wave the Play ended in, less one. */
+  waves: number;
+  /** Bugs squashed. */
+  kills: number;
+  /** Minutes the watch counted, from the Play's first minute to TIME UP. */
+  minutes: number;
+  /** What the game says the Score is; the Worker checks it against its scoreOf and stores its own. */
+  score: number;
+}
+
+/**
+ * The most Waves a submission may say it cleared, so the checks below stay
+ * quick. Clearing even 75 Waves takes more spawning than RUN_MAX_AGE_HOURS.
+ */
+export const MAX_WAVES = 200;
+
+/** Reads { run, initials, waves, kills, minutes, score } like parseScore, or null. */
+export function parseWatchtowerScore(body: string): WatchtowerSubmission | null {
+  const d = parseObject(body);
+  if (!d) return null;
+  const initials = cleanInitials(d.initials);
+  const { run, waves, kills, minutes, score } = d;
+  if (!initials || RUDE_INITIALS.has(initials) || !count(run) || run === 0 || !count(waves) || !count(kills) || !count(minutes) || !count(score)) {
+    return null;
+  }
+  if (waves > MAX_WAVES) return null;
+  return { run, initials, waves, kills, minutes, score };
+}
+
+/**
+ * A Watchtower Score that adds up: it is scoreOf its Waves and kills, the
+ * kills fit the bugs those Waves sent and the lives lost (killRange), and the
+ * watch counted at least the minutes those Waves take to send their bugs
+ * (minMinutes). waves.js holds the game's own Waves, so these can't drift.
+ * That the minutes passed in real time is checked against the run (survivedMs).
+ */
+export function isWatchtowerPlausible(sub: WatchtowerSubmission): boolean {
+  const [min, max] = killRange(sub.waves);
+  return (
+    sub.score === watchtowerScoreOf(sub.waves, sub.kills) &&
+    sub.kills >= min &&
+    sub.kills <= max &&
+    sub.minutes >= minMinutes(sub.waves)
+  );
+}
+
+/**
+ * A Score ready to store: the Worker's own Score, and the columns of `scores`
+ * it fills. survivedMs is the time the Play says it took, which must have
+ * passed since the run started: for Watchtower, the minutes on the watch at
+ * SECONDS_PER_MINUTE each. The other Game's columns are null.
+ */
+export interface ScoreRow {
+  run: number;
+  initials: string;
+  score: number;
+  survivedMs: number;
+  sinks: number | null;
+  waves: number | null;
+  kills: number | null;
+}
+
+/** Reads and checks a Game's Score: the row to store, or null (a 400) for a malformed or implausible one. */
+export function readScore(game: LeaderboardGame, body: string): ScoreRow | null {
+  if (game === "watchtower") {
+    const sub = parseWatchtowerScore(body);
+    if (!sub || !isWatchtowerPlausible(sub)) return null;
+    const { run, initials, waves, kills, minutes } = sub;
+    const survivedMs = minutes * SECONDS_PER_MINUTE * 1000;
+    return { run, initials, score: watchtowerScoreOf(waves, kills), survivedMs, sinks: null, waves, kills };
+  }
+  const sub = parseScore(body);
+  if (!sub || !isPlausible(sub)) return null;
+  const { run, initials, survivedMs, sinks } = sub;
+  return { run, initials, score: scoreOf(survivedMs, sinks), survivedMs, sinks, waves: null, kills: null };
+}
+
+/** What each Game's board shows besides Initials, Score and when: its own measures, by their names in the game. */
+export const BOARD_COLUMNS: Record<LeaderboardGame, string> = {
+  "cactus-boats": "survived_ms AS survivedMs, sinks",
+  watchtower: `waves, kills, survived_ms / ${SECONDS_PER_MINUTE * 1000} AS minutes`,
+};
 
 export function statsText(views: number): string {
   return ` · Read ${views.toLocaleString("en-GB")} ${views === 1 ? "time" : "times"}`;
