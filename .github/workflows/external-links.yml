@@ -22,6 +22,13 @@ jobs:
       - run: npm ci
       - run: npm run build
       - uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        # --root-dir lets lychee resolve the site's root-relative links (they
+        # are then skipped by --scheme https; check:links covers them).
+        # LinkedIn (999) and Medium (403) refuse non-browser clients.
         with:
-          args: --no-progress --scheme https --exclude-path dist/_astro "dist/**/*.html"
+          args: >-
+            --no-progress --scheme https --root-dir ${{ github.workspace }}/dist
+            --exclude-path dist/_astro
+            --exclude '^https://www\.linkedin\.com/' --exclude '^https://medium\.com/'
+            "dist/**/*.html"
           fail: true
